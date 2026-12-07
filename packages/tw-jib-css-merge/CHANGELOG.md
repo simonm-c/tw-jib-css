@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/simonm-c/tw-jib-css/compare/tw-jib-css-merge-v3.0.0...tw-jib-css-merge-v3.0.1) (2026-12-07)
+
+
+### Miscellaneous Chores
+
+* **tw-jib-css-merge:** Synchronize tw-jib-css versions
+
 ## [3.0.0](https://github.com/simonm-c/tw-jib-css/compare/tw-jib-css-merge-v2.4.0...tw-jib-css-merge-v3.0.0) (2026-11-26)
 
 

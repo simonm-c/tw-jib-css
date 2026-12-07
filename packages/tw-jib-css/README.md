@@ -20,8 +20,8 @@ A TailwindCSS v4 utility library built entirely with the CSS-first `@utility`, `
 `@theme` and `@property` syntax. No JavaScript plugin system, no `plugin()`, no `addUtilities()`, no
 build step. It ships raw CSS your Tailwind compiler reads directly.
 
-Everything that transforms a colour works on **Chrome 138+, Safari 16.4+, Firefox 128+**. Relative
-colour syntax (Chrome 119+) and `@property` account for most of that floor; the lightness and
+Everything that transforms a colour works on **Chrome 138+, Safari 18+, Firefox 128+**. Relative
+colour syntax (Chrome 125+) and `@property` account for most of that floor; the lightness and
 saturation transforms also use `abs()` and `sign()`, and comic uses `sign()`, which Chromium shipped only in 138.
 `border-style` and `grid` need none of it. `text-contrast-max` is CSS `contrast-color()`, which
 needs **Chrome 147+, Safari 26+, Firefox 146+**. Live per-feature status is on every

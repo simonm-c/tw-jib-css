@@ -11,7 +11,7 @@ CMYK halftone dot backgrounds for any Tailwind color. Pure CSS, no images.
 Comic mixes subtractively, the way ink lands on paper. Its sibling [Pixel](/guide/pixel) mixes additively, the way a display emits light. At its defaults the dots sit apart on white paper, so the color prints as a lighter tint of the one you passed in. Close the gap and it deepens; turn the dot up and the channels come apart.
 
 ::: info Browser support
-Built on CSS relative color syntax, `min()`, `max()` and `clamp()`, `sqrt()`, `sign()`, and registered custom properties. Live status for each is at the foot of this page.
+Built on CSS relative color syntax, `min()`, `max()` and `clamp()`, `sqrt()`, `sign()`, `oklch()`, registered custom properties, and a `resolution` media query written in range syntax. Live status for each is at the foot of this page.
 :::
 
 ::: warning Pairing with `text-contrast-*`
@@ -51,7 +51,7 @@ Each color decomposes into CMYK channels from the inverse of its RGB values:
 | **Y** (yellow)  | `rgb(255 255 0)` | `(max(R,G,B) - B) / max(R,G,B)` |
 | **K** (black)   | `rgb(0 0 0)`     | `1 - max(R,G,B) / 255`          |
 
-Coverage sets the size of each dot, the way a printing plate does. Every dot prints at full ink strength, and a 40% cyan dot has 40% of the area of a full one. A full dot is one `comic-dot` in radius, so at `comic-gap-0` and `comic-bleed-0` full dots just touch their neighbors of the same ink and paper shows between them. Bleed feathers each dot past its edge and into its neighbors, so a higher bleed trends toward a solid wash. A wider gap spaces the same dots further apart, so more paper shows.
+Coverage sets the size of each dot, the way a printing plate does. Every dot prints at full ink strength, and a 40% cyan dot has 40% of the area of a full one. A full dot has the radius of one drawn dot, which is `comic-dot` plus a fraction of a pixel, so at `comic-gap-0` and `comic-bleed-0` full dots just touch their neighbors of the same ink and paper shows between them. Bleed feathers each dot past its edge and into its neighbors, so a higher bleed trends toward a solid wash. A wider gap spaces the same dots further apart, so more paper shows.
 
 The four dot layers sit close together, so at a normal viewing distance the eye blends them into one color. They composite through `background-blend-mode: multiply` for subtractive color mixing, just like a printing press.
 
@@ -101,11 +101,15 @@ Control the space between dots with `comic-gap-<number>`. The value counts in do
   </div>
 </Example>
 
-The grid cell works out to `dot × (2 + gap)`. Gap moves the dots apart without resizing them, so the color lightens as the gap grows.
+The grid cell works out to `drawn dot × (2 + gap)`. The drawn dot is slightly larger than `comic-dot`, and [Dot size](#dot-size) says by how much. Gap moves the dots apart without resizing them, so the color lightens as the gap grows.
 
 ## Dot size
 
 Set the scale of the screen with `comic-dot-<number>`, using the Tailwind spacing scale. The default is 1px. Gap and bleed count in dots, so a larger dot zooms the whole pattern in and keeps its proportions.
+
+The dot draws slightly larger than the value you set, at `comic-dot` plus 5/16 of a pixel. The extra fraction keeps the cell off a whole number of device pixels, where every dot of one ink would round to the same pixels.
+
+The drawn dot also has a minimum, and the minimum depends on the screen. At 2× and above it is the drawn 1px dot, about 1.3px. Below 2× it rises to about 2.1px, because a dot smaller than that spans too few device pixels there to hold its hue. On a screen below 2×, the default 1px dot therefore draws at the minimum, and `comic-dot-0.5` and larger draw at their own size.
 
 <Example>
   <div class="flex gap-3">
@@ -192,7 +196,7 @@ Tailwind's position keywords anchor the dot grid. With no position the grid star
 
 ## Opacity
 
-Add an opacity modifier with the `/` syntax to fade the whole pattern, all four CMYK dot layers and the paper. The bare value is a percentage (0–100); a bracketed value is a 0–1 alpha, so `/50` and `/[0.5]` are the same. The bracketed-percentage form `/[50%]` that the color utilities accept is not available here, because converting it would need `calc(x / 100%)`, which Firefox rejects.
+Add an opacity modifier with the `/` syntax to fade the whole pattern, all four CMYK dot layers and the paper. The bare value is a percentage (0–100); a bracketed value is a 0–1 alpha, so `/50` and `/[0.5]` are the same. The bracketed-percentage form `/[50%]` that the color utilities accept is not available here, because converting it would need `calc(x / 100%)`, and dividing one percentage by another is not yet valid in every supported browser.
 
 <Example>
   <div class="flex gap-3">
@@ -760,4 +764,4 @@ Included in `@import 'tw-jib-css'`. To import individually:
 @import 'tw-jib-css/comic';
 ```
 
-<BaselineSupport :features="['relative-color', 'min-max-clamp', 'exp-functions', 'abs-sign', 'registered-custom-properties']" />
+<BaselineSupport :features="['relative-color', 'min-max-clamp', 'exp-functions', 'abs-sign', 'oklab', 'registered-custom-properties', 'resolution', 'media-query-range-syntax']" />

@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { firefoxLaunchOptions } from './tests/integration/firefox-launch';
+
 export default defineConfig({
   testDir: './tests/integration',
   fullyParallel: true,
@@ -13,7 +15,10 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'], launchOptions: firefoxLaunchOptions },
+    },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
   // A BUILT site, not `vitepress dev`: on the dev server a worker navigating to a

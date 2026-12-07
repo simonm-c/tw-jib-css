@@ -55,10 +55,9 @@
        b = 0 lands the hint on the last stop: a hard-edged rectangle.
      - in srgb-linear reaches only the row mask: an alpha fade composites in
        encoded sRGB whatever the interpolation space.
-     - tan(atan2(a, b)): Gecko rejects calc(10px / 20px) and drops the whole
-       shorthand with it, and rejects atan2() across mixed units, which the
-       <length> registrations of --jib-pixel-size and --jib-pixel-bloom
-       resolve to px. */
+     - tan(atan2(a, b)): a length divided by a length is invalid before
+       Chrome 140, Firefox 158 and Safari 26 (MDN compat data, calc() typed
+       division), and the invalid ratio drops the whole shorthand to none. */
   --jib-pixel-hint: calc(sqrt(max(0.5, tan(atan2(var(--jib-pixel-size), calc(var(--jib-pixel-size) + var(--jib-pixel-bloom) * 2))))) * 100%);
   --jib-pixel-column: calc(var(--jib-pixel-size) / 2 + var(--jib-pixel-bloom)) calc(var(--jib-pixel-cell) * 100) in srgb-linear;
 

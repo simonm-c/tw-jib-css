@@ -129,6 +129,99 @@ describe.each(suiteScenarios('comic'))('comic utilities, $name', ({ compile }) =
       const css = await compile('comic-dot-[3px]');
       expect(css).toContain('--jib-comic-dot: 3px');
     });
+
+    test.each([0, 0.5, 1, 1.5, 2, 4, 8])(
+      'comic-dot-%s multiplies the spacing scale',
+      async (step) => {
+        // Arrange
+        // Act
+        const css = await compile(`comic-dot-${step}`);
+
+        // Assert
+        expect(
+          css,
+          `comic-dot-${step} must stay a multiple of --spacing, so a project that resizes the scale resizes the dot`,
+        ).toContain(`--jib-comic-dot: calc(var(--spacing) * ${step});`);
+      },
+    );
+
+    test.each([
+      '0px',
+      '0.25px',
+      '0.5px',
+      '1px',
+      '1.5px',
+      '2px',
+      '2.5px',
+      '4px',
+      '0.25rem',
+      '0.1em',
+    ])('comic-dot-[%s] reaches the slot unchanged', async (length) => {
+      // Arrange
+      // Act
+      const css = await compile(`comic-dot-[${length}]`);
+
+      // Assert
+      expect(
+        css,
+        `comic-dot-[${length}] must write ${length} itself: the offset and the minimum belong to the drawn size`,
+      ).toContain(`--jib-comic-dot: ${length};`);
+    });
+
+    test.each(['comic-dot-(--my-dot)', 'comic-dot-(length:--my-dot)'])(
+      '%s reads the dot from a custom property',
+      async (utility) => {
+        // Arrange
+        // Act
+        const css = await compile(utility);
+
+        // Assert
+        expect(css, `${utility} must point the slot at --my-dot`).toContain(
+          '--jib-comic-dot: var(--my-dot);',
+        );
+      },
+    );
+
+    test('comic-dot-foo is not a utility', async () => {
+      // Arrange
+      // Act
+      const css = await compile('comic-dot-foo');
+
+      // Assert
+      expect(css, 'a bare word is neither a spacing step nor a length').not.toContain(
+        '.comic-dot-foo',
+      );
+    });
+
+    test('hover:comic-dot-[2px] writes the dot under the variant', async () => {
+      // Arrange
+      // Act
+      const css = await compile('hover:comic-dot-[2px]');
+
+      // Assert
+      expect(css, 'the hover dot must sit inside the :hover rule').toMatch(
+        /&:hover \{[^}]*--jib-comic-dot: 2px;/,
+      );
+    });
+
+    test('the dot slot registers as a 1px length that does not inherit', async () => {
+      // Arrange
+      // Act
+      const css = await compile('bg-comic-red-500');
+      const declaration = registration(css, '--jib-comic-dot');
+
+      // Assert
+      expect(declaration, 'the dot slot must be registered').toBeDefined();
+      expect(declaration, 'an unregistered dot cannot be transitioned').toContain(
+        'syntax: "<length>"',
+      );
+      expect(declaration, 'a comic with no comic-dot-* class draws a 1px dot').toContain(
+        'initial-value: 1px',
+      );
+      expect(declaration, "a nested comic must not take its ancestor's dot").toContain(
+        'inherits: false',
+      );
+    });
   });
 
   describe('comic-bleed-*', () => {
@@ -178,7 +271,83 @@ describe.each(suiteScenarios('comic'))('comic utilities, $name', ({ compile }) =
       );
     });
 
-    test('bg-comic-red-500 sizes the cell from the dot alone', async () => {
+    test.each([0, 0.5, 1, 2, 3, 6, 8, 14, 16, 32])(
+      'comic-gap-%s sets the gap to that many dots',
+      async (gap) => {
+        // Arrange
+        // Act
+        const css = await compile(`comic-gap-${gap}`);
+
+        // Assert
+        expect(css, `comic-gap-${gap} must write the bare number ${gap}`).toContain(
+          `--jib-comic-gap: ${gap};`,
+        );
+      },
+    );
+
+    test.each(['0', '0.25', '0.5', '2.75', '10.5', '12'])(
+      'comic-gap-[%s] reaches the slot unchanged',
+      async (gap) => {
+        // Arrange
+        // Act
+        const css = await compile(`comic-gap-[${gap}]`);
+
+        // Assert
+        expect(css, `comic-gap-[${gap}] must write ${gap} itself`).toContain(
+          `--jib-comic-gap: ${gap};`,
+        );
+      },
+    );
+
+    test('comic-gap-(--my-gap) reads the gap from a custom property', async () => {
+      // Arrange
+      // Act
+      const css = await compile('comic-gap-(--my-gap)');
+
+      // Assert
+      expect(css, 'the slot must point at --my-gap').toContain('--jib-comic-gap: var(--my-gap);');
+    });
+
+    test('comic-gap-foo is not a utility', async () => {
+      // Arrange
+      // Act
+      const css = await compile('comic-gap-foo');
+
+      // Assert
+      expect(css, 'a bare word is not a number of dots').not.toContain('.comic-gap-foo');
+    });
+
+    test('hover:comic-gap-4 writes the gap under the variant', async () => {
+      // Arrange
+      // Act
+      const css = await compile('hover:comic-gap-4');
+
+      // Assert
+      expect(css, 'the hover gap must sit inside the :hover rule').toMatch(
+        /&:hover \{[^}]*--jib-comic-gap: 4;/,
+      );
+    });
+
+    test('the gap slot registers as the number 2 that does not inherit', async () => {
+      // Arrange
+      // Act
+      const css = await compile('bg-comic-red-500');
+      const declaration = registration(css, '--jib-comic-gap');
+
+      // Assert
+      expect(declaration, 'the gap slot must be registered').toBeDefined();
+      expect(declaration, 'an unregistered gap cannot be transitioned').toContain(
+        'syntax: "<number>"',
+      );
+      expect(declaration, 'a comic with no comic-gap-* class leaves two dots of paper').toContain(
+        'initial-value: 2',
+      );
+      expect(declaration, "a nested comic must not take its ancestor's gap").toContain(
+        'inherits: false',
+      );
+    });
+
+    test('bg-comic-red-500 sizes the cell from the offset dot', async () => {
       // Arrange
       // Act
       const css = await compile('bg-comic-red-500');
@@ -186,8 +355,223 @@ describe.each(suiteScenarios('comic'))('comic utilities, $name', ({ compile }) =
       // Assert
       expect(
         css,
-        'every length must scale with comic-dot for the dot to zoom the screen',
-      ).toContain('--jib-comic-cell: calc(var(--jib-comic-dot) * (2 + var(--jib-comic-gap)));');
+        'the cell must grow from the same dot the bands are cut from, or a full dot outgrows its cell',
+      ).toContain(
+        '--jib-comic-cell: calc(var(--jib-comic-dot-size) * (2 + var(--jib-comic-gap)));',
+      );
+    });
+  });
+
+  describe('comic-dot-* with comic-gap-*', () => {
+    const COMBINATIONS = [
+      ['comic-dot-0', '--jib-comic-dot: calc(var(--spacing) * 0);', 'comic-gap-0', 0],
+      ['comic-dot-[0.5px]', '--jib-comic-dot: 0.5px;', 'comic-gap-1', 1],
+      ['comic-dot-[1px]', '--jib-comic-dot: 1px;', 'comic-gap-6', 6],
+      ['comic-dot-[1.5px]', '--jib-comic-dot: 1.5px;', 'comic-gap-[0.5]', 0.5],
+      ['comic-dot-[2px]', '--jib-comic-dot: 2px;', 'comic-gap-14', 14],
+      ['comic-dot-1', '--jib-comic-dot: calc(var(--spacing) * 1);', 'comic-gap-[10.5]', 10.5],
+      ['comic-dot-[3px]', '--jib-comic-dot: 3px;', 'comic-gap-16', 16],
+    ] as const;
+
+    test.each(COMBINATIONS)('%s beside %s writes both slots', async (dot, dotSlot, gap, dots) => {
+      // Arrange
+      // Act
+      const css = await compile(`bg-comic-blue-500 ${dot} ${gap}`);
+
+      // Assert
+      expect(css, `${dot} must still set the dot when ${gap} is on the element`).toContain(dotSlot);
+      expect(css, `${gap} must still set the gap when ${dot} is on the element`).toContain(
+        `--jib-comic-gap: ${dots};`,
+      );
+    });
+
+    test.each(COMBINATIONS)(
+      '%s beside %s leaves the cell to bg-comic',
+      async (dot, _dotSlot, gap) => {
+        // Arrange
+        // Act
+        const css = await compile(`bg-comic-blue-500 ${dot} ${gap}`);
+        const cells = [...css.matchAll(/--jib-comic-cell: ([^;]+);/g)].map((match) => match[1]);
+        const sizes = [...css.matchAll(/--jib-comic-dot-size: ([^;]+);/g)].map((match) => match[1]);
+
+        // Assert
+        expect(
+          cells,
+          `${dot} and ${gap} are inputs: a second cell size would not follow a later change to either`,
+        ).toEqual(['calc(var(--jib-comic-dot-size) * (2 + var(--jib-comic-gap)))']);
+        expect(
+          sizes.length,
+          `${dot} and ${gap} must not write the drawn dot, which carries the offset and the minimum`,
+        ).toBe(1);
+      },
+    );
+  });
+
+  describe('small-dot rendering', () => {
+    test('bg-comic-red-500 draws its dot a fraction of a pixel above comic-dot', async () => {
+      // Arrange
+      // Act
+      const css = await compile('bg-comic-red-500');
+      const offset = /--jib-comic-dot-size: max\(var\(--jib-comic-dot\) \+ (\d+)px \/ (\d+), /.exec(
+        css,
+      );
+
+      // Assert
+      expect(
+        offset,
+        'the drawn dot must be comic-dot plus a pixel fraction: at a whole 1px dot every dot of an ink rounds alike and the hue shifts',
+      ).not.toBeNull();
+      expect(
+        (Number(offset?.[1]) / Number(offset?.[2])) % 1,
+        'a whole-pixel offset leaves a whole-pixel dot on the pixel grid',
+      ).toBeGreaterThan(0);
+    });
+
+    test('bg-comic-red-500 holds the drawn dot at or above the drawn 1px dot', async () => {
+      // Arrange
+      // Act
+      const css = await compile('bg-comic-red-500');
+      const size = /--jib-comic-dot-size: ([^;]+);/.exec(css)?.[1] ?? '';
+      const drawn = /^max\((var\(--jib-comic-dot\) \+ [^,]+), (.+)\)$/.exec(size);
+
+      // Assert
+      expect(
+        drawn,
+        `the drawn dot "${size}" must be the larger of the offset comic-dot and a minimum`,
+      ).not.toBeNull();
+      expect(
+        drawn?.[2],
+        'the minimum must be the drawn size of a 1px comic-dot, the smallest dot the hue tests cover',
+      ).toBe(
+        `(${drawn?.[1].replace('var(--jib-comic-dot)', '1px')}) * var(--jib-comic-dot-minimum-scale)`,
+      );
+    });
+
+    test('bg-comic-red-500 rescales the minimum dot by resolution, never comic-dot', async () => {
+      // Arrange
+      // Act
+      const css = await compile('bg-comic-red-500');
+      const size = /--jib-comic-dot-size: max\(([^,]+), ([^;]+)\);/.exec(css);
+
+      // Assert
+      expect(size?.[2], 'the minimum must carry the resolution scale').toContain(
+        'var(--jib-comic-dot-minimum-scale)',
+      );
+      expect(
+        size?.[1],
+        'a scale on comic-dot itself enlarges every dot below 2×, which over-sizes the dots that were already large enough',
+      ).not.toContain('scale');
+    });
+
+    test('bg-comic-red-500 raises the minimum dot below 2× and nowhere else', async () => {
+      // Arrange
+      // Act
+      const css = await compile('bg-comic-red-500');
+      const scales = [...css.matchAll(/--jib-comic-dot-minimum-scale: ([\d.]+);/g)].map((match) =>
+        Number(match[1]),
+      );
+      const below =
+        /@media \(resolution < 2x\) \{\s*--jib-comic-dot-minimum-scale: ([\d.]+);\s*\}/.exec(css);
+
+      // Assert
+      expect(scales[0], 'at 2× and above the minimum is the drawn 1px dot').toBe(1);
+      expect(
+        Number(below?.[1]),
+        'below 2× the drawn 1px dot spans too few device pixels to hold its hue, so the minimum must be larger',
+      ).toBeGreaterThan(1);
+      expect(
+        Number(below?.[1]),
+        'a minimum of twice the size or more draws small dots larger than a screen below 2× needs',
+      ).toBeLessThan(2);
+      expect(scales.length, 'no other rule may rescale the minimum').toBe(2);
+    });
+
+    test('bg-comic-red-500 leaves comic-dot itself untouched', async () => {
+      // Arrange
+      // Act
+      const css = await compile('bg-comic-red-500 comic-dot-[3px]');
+
+      // Assert
+      expect(
+        css,
+        'comic-dot-* writes this slot, and the offset belongs to the drawn size, not to the value the class set',
+      ).toContain('--jib-comic-dot: 3px;');
+    });
+
+    test('bg-comic-red-500 puts no pixel floor under a band', async () => {
+      // Arrange
+      // Act
+      const css = await compile('bg-comic-red-500');
+      const stops = [...css.matchAll(/--jib-comic-stop-[\w-]+: ([^;]+);/g)].map(
+        (match) => match[1],
+      );
+
+      // Assert
+      expect(
+        stops.length,
+        'the band stops must be emitted for this check to mean anything',
+      ).toBeGreaterThan(0);
+      for (const stop of stops) {
+        expect(
+          stop,
+          'a floor draws every small ink at the floor radius, so a trace ink prints as large as the main one',
+        ).not.toMatch(/\bmax\(|\bclamp\(/);
+      }
+    });
+
+    test('bg-comic-red-500 cuts the dot into more than three bands', async () => {
+      // Arrange
+      // Act
+      const css = await compile('bg-comic-red-500');
+      const bands = Number(/--jib-comic-step: calc\([^;]*\/ (\d+)\);/.exec(css)?.[1]);
+
+      // Assert
+      expect(
+        bands,
+        'thirds round the cyan and magenta of blue-200 to one dot size, which turns it purple',
+      ).toBeGreaterThan(3);
+    });
+
+    test('bg-comic-red-500 gives every ink one alpha per band and one beyond the dot', async () => {
+      // Arrange
+      // Act
+      const css = await compile('bg-comic-red-500');
+      const bands = Number(/--jib-comic-step: calc\([^;]*\/ (\d+)\);/.exec(css)?.[1]);
+      const image = /--jib-background-image: ([^;]+);/.exec(css)?.[1] ?? '';
+
+      // Assert
+      for (const ink of ['cyan', 'magenta', 'yellow', 'black']) {
+        const screen = image
+          .split('radial-gradient(')
+          .find((gradient) => gradient.includes(`var(--jib-comic-${ink}-reach)`));
+        expect(screen, `the ${ink} screen must be one of the gradient layers`).toBeDefined();
+        for (let band = 0; band <= bands; band++) {
+          expect(
+            screen?.split(`var(--jib-comic-alpha-${band}))`).length,
+            `the ${ink} screen must paint band ${band} of ${bands} exactly once, or its dot stops short of its coverage`,
+          ).toBe(2);
+        }
+      }
+      expect(css, 'an alpha past the last band has no stop to paint').not.toContain(
+        `--jib-comic-alpha-${bands + 1}:`,
+      );
+    });
+
+    test('bg-comic-red-500 scales every band threshold by the band count', async () => {
+      // Arrange
+      // Act
+      const css = await compile('bg-comic-red-500');
+      const bands = Number(/--jib-comic-step: calc\([^;]*\/ (\d+)\);/.exec(css)?.[1]);
+      const alphas = [...css.matchAll(/--jib-comic-alpha-\d+: ([^;]+);/g)].map((match) => match[1]);
+
+      // Assert
+      expect(alphas.length, 'one alpha per band and one beyond the dot').toBe(bands + 1);
+      for (const alpha of alphas) {
+        expect(
+          alpha,
+          'a threshold in other units than the stops lights the wrong band for the coverage',
+        ).toContain(`(g * ${bands})`);
+      }
     });
   });
 

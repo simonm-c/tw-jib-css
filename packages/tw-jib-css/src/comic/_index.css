@@ -2,9 +2,7 @@
  *
  *   K = 1 - max(R,G,B)     C = (max(R,G,B) - R) / max(R,G,B), M and Y alike
  *
- * Radius = dot · √coverage, so a full dot touches its same-ink neighbours at gap 0. Lengths stay
- * in dots, as Gecko rejects length ÷ length. Chromium samples at pixel centres, hence the
- * 1px·√½ floor. */
+ * Radius = drawn dot · √coverage, so a full dot touches its same-ink neighbours at gap 0. */
 
 @property --jib-comic-color {
   syntax: "<color>";
@@ -44,42 +42,52 @@
   --jib-comic-color: --value(--color- *, [color], [ *]);
   --jib-comic-opacity: calc(--modifier(integer) * 0.01);
   --jib-comic-opacity: --modifier([number]);
+  /* `+ 5px / 16`: in a cell of whole device pixels every dot of an ink rounds to the same
+   * pixels, so the error never averages out. Chosen by eye, not derived. */
+  --jib-comic-dot-minimum-scale: 1;
+  --jib-comic-dot-size: max(var(--jib-comic-dot) + 5px / 16, (1px + 5px / 16) * var(--jib-comic-dot-minimum-scale));
   /* Inks at k·(1, 2)/5 of the cell. A quarter turn maps k to 2k mod 5, so every ink pair
    * overlaps alike at every dot size. */
-  --jib-comic-cell: calc(var(--jib-comic-dot) * (2 + var(--jib-comic-gap)));
+  --jib-comic-cell: calc(var(--jib-comic-dot-size) * (2 + var(--jib-comic-gap)));
   --jib-comic-tile: var(--jib-comic-cell) var(--jib-comic-cell) padding-box var(--jib-background-clip);
   --jib-comic-hard: (1 - sign(var(--jib-comic-bleed)));
   --jib-comic-span: (1 + var(--jib-comic-bleed));
-  --jib-comic-step: calc(var(--jib-comic-dot) * var(--jib-comic-span) / 3);
-  --jib-comic-slope: calc(var(--jib-comic-span) / 3 / max(var(--jib-comic-bleed), 1e-6));
+  --jib-comic-step: calc(var(--jib-comic-dot-size) * var(--jib-comic-span) / 6);
+  --jib-comic-slope: calc(var(--jib-comic-span) / 6 / max(var(--jib-comic-bleed), 1e-6));
   --jib-comic-reach: calc(sqrt(r) / var(--jib-comic-span));
   --jib-comic-halo: min(1, r * (var(--jib-comic-bleed) + var(--jib-comic-bleed) * var(--jib-comic-bleed) / 3) / max(g * var(--jib-comic-span) * var(--jib-comic-bleed) + var(--jib-comic-bleed) * var(--jib-comic-bleed) / 3, 1e-6));
   --jib-comic-edge: (min(1, 2 * var(--jib-comic-slope)) + var(--jib-comic-hard) * 1e6);
   --jib-comic-fade: calc(var(--jib-comic-opacity) * min(1, 8 * sqrt(r) + var(--jib-comic-hard)));
-  --jib-comic-alpha-0: calc(var(--jib-comic-fade) * max(clamp(0, ((g * 3) - (var(--jib-comic-hard) * sqrt(0.5))) * var(--jib-comic-edge) + 0.5, 1), var(--jib-comic-halo) * clamp(0, (g * 3) * var(--jib-comic-slope) + 1, 1)));
-  --jib-comic-alpha-1: calc(var(--jib-comic-fade) * max(clamp(0, ((g * 3) - (1 + var(--jib-comic-hard) * (sqrt(2.5) - 1))) * var(--jib-comic-edge) + 0.5, 1), var(--jib-comic-halo) * clamp(0, ((g * 3) - 1) * var(--jib-comic-slope) + 1, 1)));
-  --jib-comic-alpha-2: calc(var(--jib-comic-fade) * max(clamp(0, ((g * 3) - (2 + var(--jib-comic-hard) * (sqrt(6.5) - 2))) * var(--jib-comic-edge) + 0.5, 1), var(--jib-comic-halo) * clamp(0, ((g * 3) - 2) * var(--jib-comic-slope) + 1, 1)));
-  --jib-comic-alpha-3: calc(var(--jib-comic-fade) * max(clamp(0, ((g * 3) - (3 + var(--jib-comic-hard) * (sqrt(12.5) - 3))) * var(--jib-comic-edge) + 0.5, 1), var(--jib-comic-halo) * clamp(0, ((g * 3) - 3) * var(--jib-comic-slope) + 1, 1)));
-  --jib-comic-stop-1: max(var(--jib-comic-step), 1px * sqrt(0.5));
-  --jib-comic-stop-2: max(var(--jib-comic-step) * 2, 1px * sqrt(0.5));
-  --jib-comic-stop-3: max(var(--jib-comic-step) * 3, 1px * sqrt(0.5));
-  --jib-comic-stop-end-0: calc(var(--jib-comic-stop-1) * var(--jib-comic-hard));
-  --jib-comic-stop-end-1: max(var(--jib-comic-step) * (1 + var(--jib-comic-hard)), 1px * sqrt(0.5));
-  --jib-comic-stop-end-2: max(var(--jib-comic-step) * (2 + var(--jib-comic-hard)), 1px * sqrt(0.5));
-  --jib-comic-cyan-coverage: color(from var(--jib-comic-color) srgb calc(clamp(0, (max(r, g, b) - r) / max(r, g, b, 1e-6), 1)) 0 0);
-  --jib-comic-cyan-reach: color(from var(--jib-comic-cyan-coverage) srgb r var(--jib-comic-reach) 0);
-  --jib-comic-magenta-coverage: color(from var(--jib-comic-color) srgb calc(clamp(0, (max(r, g, b) - g) / max(r, g, b, 1e-6), 1)) 0 0);
-  --jib-comic-magenta-reach: color(from var(--jib-comic-magenta-coverage) srgb r var(--jib-comic-reach) 0);
-  --jib-comic-yellow-coverage: color(from var(--jib-comic-color) srgb calc(clamp(0, (max(r, g, b) - b) / max(r, g, b, 1e-6), 1)) 0 0);
-  --jib-comic-yellow-reach: color(from var(--jib-comic-yellow-coverage) srgb r var(--jib-comic-reach) 0);
-  --jib-comic-black-coverage: color(from var(--jib-comic-color) srgb calc(clamp(0, 1 - max(r, g, b), 1)) 0 0);
-  --jib-comic-black-reach: color(from var(--jib-comic-black-coverage) srgb r var(--jib-comic-reach) 0);
-  --jib-background-image: radial-gradient(circle, color(from var(--jib-comic-cyan-reach) srgb 0 1 1 / var(--jib-comic-alpha-0)) 0px var(--jib-comic-stop-end-0), color(from var(--jib-comic-cyan-reach) srgb 0 1 1 / var(--jib-comic-alpha-1)) var(--jib-comic-stop-1) var(--jib-comic-stop-end-1), color(from var(--jib-comic-cyan-reach) srgb 0 1 1 / var(--jib-comic-alpha-2)) var(--jib-comic-stop-2) var(--jib-comic-stop-end-2), color(from var(--jib-comic-cyan-reach) srgb 0 1 1 / var(--jib-comic-alpha-3)) var(--jib-comic-stop-3)) var(--jib-background-position-x) var(--jib-background-position-y) / var(--jib-comic-tile), radial-gradient(circle, color(from var(--jib-comic-magenta-reach) srgb 1 0 1 / var(--jib-comic-alpha-0)) 0px var(--jib-comic-stop-end-0), color(from var(--jib-comic-magenta-reach) srgb 1 0 1 / var(--jib-comic-alpha-1)) var(--jib-comic-stop-1) var(--jib-comic-stop-end-1), color(from var(--jib-comic-magenta-reach) srgb 1 0 1 / var(--jib-comic-alpha-2)) var(--jib-comic-stop-2) var(--jib-comic-stop-end-2), color(from var(--jib-comic-magenta-reach) srgb 1 0 1 / var(--jib-comic-alpha-3)) var(--jib-comic-stop-3)) calc(var(--jib-background-position-x) + var(--jib-comic-cell) / 5) calc(var(--jib-background-position-y) + var(--jib-comic-cell) * 2 / 5) / var(--jib-comic-tile), radial-gradient(circle, color(from var(--jib-comic-yellow-reach) srgb 1 1 0 / var(--jib-comic-alpha-0)) 0px var(--jib-comic-stop-end-0), color(from var(--jib-comic-yellow-reach) srgb 1 1 0 / var(--jib-comic-alpha-1)) var(--jib-comic-stop-1) var(--jib-comic-stop-end-1), color(from var(--jib-comic-yellow-reach) srgb 1 1 0 / var(--jib-comic-alpha-2)) var(--jib-comic-stop-2) var(--jib-comic-stop-end-2), color(from var(--jib-comic-yellow-reach) srgb 1 1 0 / var(--jib-comic-alpha-3)) var(--jib-comic-stop-3)) calc(var(--jib-background-position-x) + var(--jib-comic-cell) * 2 / 5) calc(var(--jib-background-position-y) + var(--jib-comic-cell) * 4 / 5) / var(--jib-comic-tile), radial-gradient(circle, color(from var(--jib-comic-black-reach) srgb 0 0 0 / var(--jib-comic-alpha-0)) 0px var(--jib-comic-stop-end-0), color(from var(--jib-comic-black-reach) srgb 0 0 0 / var(--jib-comic-alpha-1)) var(--jib-comic-stop-1) var(--jib-comic-stop-end-1), color(from var(--jib-comic-black-reach) srgb 0 0 0 / var(--jib-comic-alpha-2)) var(--jib-comic-stop-2) var(--jib-comic-stop-end-2), color(from var(--jib-comic-black-reach) srgb 0 0 0 / var(--jib-comic-alpha-3)) var(--jib-comic-stop-3)) calc(var(--jib-background-position-x) + var(--jib-comic-cell) * 3 / 5) calc(var(--jib-background-position-y) + var(--jib-comic-cell) / 5) / var(--jib-comic-tile), linear-gradient(oklch(from var(--jib-comic-paper-color, var(--jib-comic-paper)) l c h / calc(alpha * var(--jib-comic-opacity))) 0 0);
+  /* `sqrt(n² + n + 0.5)`: the radius that halves the area of band n, between n and n + 1. */
+  --jib-comic-alpha-0: calc(var(--jib-comic-fade) * max(clamp(0, ((g * 6) - (var(--jib-comic-hard) * sqrt(0.5))) * var(--jib-comic-edge) + 0.5, 1), var(--jib-comic-halo) * clamp(0, (g * 6) * var(--jib-comic-slope) + 1, 1)));
+  --jib-comic-alpha-1: calc(var(--jib-comic-fade) * max(clamp(0, ((g * 6) - (1 + var(--jib-comic-hard) * (sqrt(2.5) - 1))) * var(--jib-comic-edge) + 0.5, 1), var(--jib-comic-halo) * clamp(0, ((g * 6) - 1) * var(--jib-comic-slope) + 1, 1)));
+  --jib-comic-alpha-2: calc(var(--jib-comic-fade) * max(clamp(0, ((g * 6) - (2 + var(--jib-comic-hard) * (sqrt(6.5) - 2))) * var(--jib-comic-edge) + 0.5, 1), var(--jib-comic-halo) * clamp(0, ((g * 6) - 2) * var(--jib-comic-slope) + 1, 1)));
+  --jib-comic-alpha-3: calc(var(--jib-comic-fade) * max(clamp(0, ((g * 6) - (3 + var(--jib-comic-hard) * (sqrt(12.5) - 3))) * var(--jib-comic-edge) + 0.5, 1), var(--jib-comic-halo) * clamp(0, ((g * 6) - 3) * var(--jib-comic-slope) + 1, 1)));
+  --jib-comic-alpha-4: calc(var(--jib-comic-fade) * max(clamp(0, ((g * 6) - (4 + var(--jib-comic-hard) * (sqrt(20.5) - 4))) * var(--jib-comic-edge) + 0.5, 1), var(--jib-comic-halo) * clamp(0, ((g * 6) - 4) * var(--jib-comic-slope) + 1, 1)));
+  --jib-comic-alpha-5: calc(var(--jib-comic-fade) * max(clamp(0, ((g * 6) - (5 + var(--jib-comic-hard) * (sqrt(30.5) - 5))) * var(--jib-comic-edge) + 0.5, 1), var(--jib-comic-halo) * clamp(0, ((g * 6) - 5) * var(--jib-comic-slope) + 1, 1)));
+  --jib-comic-alpha-6: calc(var(--jib-comic-fade) * max(clamp(0, ((g * 6) - (6 + var(--jib-comic-hard) * (sqrt(42.5) - 6))) * var(--jib-comic-edge) + 0.5, 1), var(--jib-comic-halo) * clamp(0, ((g * 6) - 6) * var(--jib-comic-slope) + 1, 1)));
+  --jib-comic-stop-0: 0px calc(var(--jib-comic-step) * var(--jib-comic-hard));
+  --jib-comic-stop-1: var(--jib-comic-step) calc(var(--jib-comic-step) * (1 + var(--jib-comic-hard)));
+  --jib-comic-stop-2: calc(var(--jib-comic-step) * 2) calc(var(--jib-comic-step) * (2 + var(--jib-comic-hard)));
+  --jib-comic-stop-3: calc(var(--jib-comic-step) * 3) calc(var(--jib-comic-step) * (3 + var(--jib-comic-hard)));
+  --jib-comic-stop-4: calc(var(--jib-comic-step) * 4) calc(var(--jib-comic-step) * (4 + var(--jib-comic-hard)));
+  --jib-comic-stop-5: calc(var(--jib-comic-step) * 5) calc(var(--jib-comic-step) * (5 + var(--jib-comic-hard)));
+  --jib-comic-stop-6: calc(var(--jib-comic-step) * 6);
+  --jib-comic-cyan-reach: color(from color(from var(--jib-comic-color) srgb calc(clamp(0, (max(r, g, b) - r) / max(r, g, b, 1e-6), 1)) 0 0) srgb r var(--jib-comic-reach) 0);
+  --jib-comic-magenta-reach: color(from color(from var(--jib-comic-color) srgb calc(clamp(0, (max(r, g, b) - g) / max(r, g, b, 1e-6), 1)) 0 0) srgb r var(--jib-comic-reach) 0);
+  --jib-comic-yellow-reach: color(from color(from var(--jib-comic-color) srgb calc(clamp(0, (max(r, g, b) - b) / max(r, g, b, 1e-6), 1)) 0 0) srgb r var(--jib-comic-reach) 0);
+  --jib-comic-black-reach: color(from color(from var(--jib-comic-color) srgb calc(clamp(0, 1 - max(r, g, b), 1)) 0 0) srgb r var(--jib-comic-reach) 0);
+  --jib-background-image: radial-gradient(circle, color(from var(--jib-comic-cyan-reach) srgb 0 1 1 / var(--jib-comic-alpha-0)) var(--jib-comic-stop-0), color(from var(--jib-comic-cyan-reach) srgb 0 1 1 / var(--jib-comic-alpha-1)) var(--jib-comic-stop-1), color(from var(--jib-comic-cyan-reach) srgb 0 1 1 / var(--jib-comic-alpha-2)) var(--jib-comic-stop-2), color(from var(--jib-comic-cyan-reach) srgb 0 1 1 / var(--jib-comic-alpha-3)) var(--jib-comic-stop-3), color(from var(--jib-comic-cyan-reach) srgb 0 1 1 / var(--jib-comic-alpha-4)) var(--jib-comic-stop-4), color(from var(--jib-comic-cyan-reach) srgb 0 1 1 / var(--jib-comic-alpha-5)) var(--jib-comic-stop-5), color(from var(--jib-comic-cyan-reach) srgb 0 1 1 / var(--jib-comic-alpha-6)) var(--jib-comic-stop-6)) var(--jib-background-position-x) var(--jib-background-position-y) / var(--jib-comic-tile), radial-gradient(circle, color(from var(--jib-comic-magenta-reach) srgb 1 0 1 / var(--jib-comic-alpha-0)) var(--jib-comic-stop-0), color(from var(--jib-comic-magenta-reach) srgb 1 0 1 / var(--jib-comic-alpha-1)) var(--jib-comic-stop-1), color(from var(--jib-comic-magenta-reach) srgb 1 0 1 / var(--jib-comic-alpha-2)) var(--jib-comic-stop-2), color(from var(--jib-comic-magenta-reach) srgb 1 0 1 / var(--jib-comic-alpha-3)) var(--jib-comic-stop-3), color(from var(--jib-comic-magenta-reach) srgb 1 0 1 / var(--jib-comic-alpha-4)) var(--jib-comic-stop-4), color(from var(--jib-comic-magenta-reach) srgb 1 0 1 / var(--jib-comic-alpha-5)) var(--jib-comic-stop-5), color(from var(--jib-comic-magenta-reach) srgb 1 0 1 / var(--jib-comic-alpha-6)) var(--jib-comic-stop-6)) calc(var(--jib-background-position-x) + var(--jib-comic-cell) / 5) calc(var(--jib-background-position-y) + var(--jib-comic-cell) * 2 / 5) / var(--jib-comic-tile), radial-gradient(circle, color(from var(--jib-comic-yellow-reach) srgb 1 1 0 / var(--jib-comic-alpha-0)) var(--jib-comic-stop-0), color(from var(--jib-comic-yellow-reach) srgb 1 1 0 / var(--jib-comic-alpha-1)) var(--jib-comic-stop-1), color(from var(--jib-comic-yellow-reach) srgb 1 1 0 / var(--jib-comic-alpha-2)) var(--jib-comic-stop-2), color(from var(--jib-comic-yellow-reach) srgb 1 1 0 / var(--jib-comic-alpha-3)) var(--jib-comic-stop-3), color(from var(--jib-comic-yellow-reach) srgb 1 1 0 / var(--jib-comic-alpha-4)) var(--jib-comic-stop-4), color(from var(--jib-comic-yellow-reach) srgb 1 1 0 / var(--jib-comic-alpha-5)) var(--jib-comic-stop-5), color(from var(--jib-comic-yellow-reach) srgb 1 1 0 / var(--jib-comic-alpha-6)) var(--jib-comic-stop-6)) calc(var(--jib-background-position-x) + var(--jib-comic-cell) * 2 / 5) calc(var(--jib-background-position-y) + var(--jib-comic-cell) * 4 / 5) / var(--jib-comic-tile), radial-gradient(circle, color(from var(--jib-comic-black-reach) srgb 0 0 0 / var(--jib-comic-alpha-0)) var(--jib-comic-stop-0), color(from var(--jib-comic-black-reach) srgb 0 0 0 / var(--jib-comic-alpha-1)) var(--jib-comic-stop-1), color(from var(--jib-comic-black-reach) srgb 0 0 0 / var(--jib-comic-alpha-2)) var(--jib-comic-stop-2), color(from var(--jib-comic-black-reach) srgb 0 0 0 / var(--jib-comic-alpha-3)) var(--jib-comic-stop-3), color(from var(--jib-comic-black-reach) srgb 0 0 0 / var(--jib-comic-alpha-4)) var(--jib-comic-stop-4), color(from var(--jib-comic-black-reach) srgb 0 0 0 / var(--jib-comic-alpha-5)) var(--jib-comic-stop-5), color(from var(--jib-comic-black-reach) srgb 0 0 0 / var(--jib-comic-alpha-6)) var(--jib-comic-stop-6)) calc(var(--jib-background-position-x) + var(--jib-comic-cell) * 3 / 5) calc(var(--jib-background-position-y) + var(--jib-comic-cell) / 5) / var(--jib-comic-tile), linear-gradient(oklch(from var(--jib-comic-paper-color, var(--jib-comic-paper)) l c h / calc(alpha * var(--jib-comic-opacity))) 0 0);
   background:
     var(--jib-ripple-image) var(--jib-background-origin) var(--jib-background-clip),
     var(--jib-background-image) var(--jib-background-origin) var(--jib-background-clip),
     var(--jib-border-gradient) var(--jib-border-gradient-origin) var(--jib-border-gradient-clip);
   background-blend-mode: normal, multiply, multiply, multiply, multiply, normal, normal;
+  /* `1.625`: found by test at 1×. 1.25 to 1.5 shift the hue of orange-500 and green-500, and
+   * 1.75 that of blue-800 in WebKit. */
+  @media (resolution < 2x) {
+    --jib-comic-dot-minimum-scale: 1.625;
+  }
 }
 
 @utility comic-dot-* {

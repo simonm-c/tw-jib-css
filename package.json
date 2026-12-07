@@ -14,7 +14,7 @@
   "bugs": {
     "url": "https://github.com/simonm-c/tw-jib-css/issues"
   },
-  "packageManager": "pnpm@12.4.2",
+  "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": ">=24"
   },

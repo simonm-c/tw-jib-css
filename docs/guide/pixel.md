@@ -193,7 +193,7 @@ Tailwind's position keywords anchor the pixel grid. With no position the grid st
 
 ## Opacity
 
-Add an opacity modifier with the `/` syntax to fade the whole pattern: all three RGB channel layers, the row mask and the black background. The bare value is a percentage (0–100); a bracketed value is a 0–1 alpha, so `/50` and `/[0.5]` are the same. The bracketed-percentage form `/[50%]` that the color utilities accept is not available here, because converting it would need `calc(x / 100%)`, which Firefox rejects.
+Add an opacity modifier with the `/` syntax to fade the whole pattern: all three RGB channel layers, the row mask and the black background. The bare value is a percentage (0–100); a bracketed value is a 0–1 alpha, so `/50` and `/[0.5]` are the same. The bracketed-percentage form `/[50%]` that the color utilities accept is not available here, because converting it would need `calc(x / 100%)`, and dividing one percentage by another is not yet valid in every supported browser.
 
 <Example>
   <div class="flex gap-3">

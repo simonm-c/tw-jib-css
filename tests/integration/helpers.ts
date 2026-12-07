@@ -331,3 +331,113 @@ export function borderStopPositions(styles: ElementStyles): string[] {
     .map((stop) => /(-?[\d.]+%)$/.exec(stop.trim())?.[1])
     .filter((position): position is string => position !== undefined);
 }
+
+export interface InkShares {
+  cyan: number;
+  magenta: number;
+  yellow: number;
+}
+
+/** The comic separation with K left out, which holds for a colour whose brightest channel is full. */
+export function inkSharesOf(color: Rgb): InkShares {
+  const brightest = Math.max(color.r, color.g, color.b);
+  return {
+    cyan: (brightest - color.r) / brightest,
+    magenta: (brightest - color.g) / brightest,
+    yellow: (brightest - color.b) / brightest,
+  };
+}
+
+/** Degrees, 0 to 360. */
+export function hueOf(color: Rgb): number {
+  const strongest = Math.max(color.r, color.g, color.b);
+  const spread = strongest - Math.min(color.r, color.g, color.b);
+  const sextant =
+    strongest === color.r
+      ? (color.g - color.b) / spread
+      : strongest === color.g
+        ? (color.b - color.r) / spread + 2
+        : (color.r - color.g) / spread + 4;
+  return (sextant * 60 + 360) % 360;
+}
+
+export function hueDistance(first: number, second: number): number {
+  const apart = Math.abs(first - second) % 360;
+  return Math.min(apart, 360 - apart);
+}
+
+export interface Paint {
+  /** The average of the encoded sRGB values, which is what a CSS blur of the dots resolves to. */
+  mean: Rgb;
+  /** The share of device pixels each ink darkens past half. */
+  inked: InkShares;
+}
+
+/** One screenshot per element: far down a long page, a full-page capture at 2× reads back blank
+ *  in Chromium. */
+export async function extractPaint(
+  page: Page,
+  selectors: string[],
+): Promise<Record<string, Paint>> {
+  const missing: string[] = [];
+  const shots: Record<string, string> = {};
+  for (const selector of selectors) {
+    const element = page.locator(`[data-test="${selector}"]`);
+    if ((await element.count()) === 0) {
+      missing.push(selector);
+      continue;
+    }
+    shots[selector] = (await element.screenshot()).toString('base64');
+  }
+
+  assertNonePlaceholder(missing, page.url());
+
+  return page.evaluate(async (images: Record<string, string>) => {
+    const half = 255 / 2;
+
+    const result: Record<
+      string,
+      {
+        mean: { r: number; g: number; b: number; a: number };
+        inked: { cyan: number; magenta: number; yellow: number };
+      }
+    > = {};
+    for (const [selector, encoded] of Object.entries(images)) {
+      const image = new Image();
+      image.src = `data:image/png;base64,${encoded}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      // Inset by a pixel: an element's box need not land on device pixels.
+      const data = context.getImageData(1, 1, image.width - 2, image.height - 2).data;
+      const sum = [0, 0, 0];
+      const inked = { cyan: 0, magenta: 0, yellow: 0 };
+      for (let i = 0; i < data.length; i += 4) {
+        sum[0] += data[i];
+        sum[1] += data[i + 1];
+        sum[2] += data[i + 2];
+        if (data[i] < half) inked.cyan++;
+        if (data[i + 1] < half) inked.magenta++;
+        if (data[i + 2] < half) inked.yellow++;
+      }
+      const count = data.length / 4;
+      result[selector] = {
+        mean: {
+          r: sum[0] / count,
+          g: sum[1] / count,
+          b: sum[2] / count,
+          a: 1,
+        },
+        inked: {
+          cyan: inked.cyan / count,
+          magenta: inked.magenta / count,
+          yellow: inked.yellow / count,
+        },
+      };
+    }
+    return result;
+  }, shots);
+}

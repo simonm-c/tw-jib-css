@@ -12,6 +12,14 @@ per package, from the commits that went into it:
 - [`packages/tw-jib-css/CHANGELOG.md`](packages/tw-jib-css/CHANGELOG.md)
 - [`packages/tw-jib-css-experimental/CHANGELOG.md`](packages/tw-jib-css-experimental/CHANGELOG.md)
 
+## [3.0.1](https://github.com/simonm-c/tw-jib-css/compare/workspace-v3.0.0...workspace-v3.0.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **comic:** shade by dot size instead of dot opacity ([061c9af](https://github.com/simonm-c/tw-jib-css/commit/061c9af5e0b5daeb9db2cf55a768ad46064442d0))
+* **comic:** shade by dot size instead of dot opacity ([3e71665](https://github.com/simonm-c/tw-jib-css/commit/3e71665a973289c739ee164793a64b7005935e07))
+
 ## [3.0.0](https://github.com/simonm-c/tw-jib-css/compare/workspace-v2.4.0...workspace-v3.0.0) (2026-11-26)
 
 
